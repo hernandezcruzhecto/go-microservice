@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package ingest.v1;
+
+option go_package = "github.com/hernandezcruzhecto/go-microservice/proto/ingestv1;ingestv1";
+
+// IngestService receives streams of clinical readings from upstream devices and
+// gateways. The design reflects a real ingestion path: a high-throughput
+// client-streaming RPC for the hot path, a unary RPC for single submissions,
+// and a server-streaming subscription for downstream consumers.
+service IngestService {
+  // SubmitReading ingests a single reading. Unary — simplest path, used by
+  // low-frequency sources and for testing.
+  rpc SubmitReading(Reading) returns (SubmitAck);
+
+  // SubmitReadingStream ingests a continuous stream of readings over one
+  // connection and returns a single summary when the client closes the stream.
+  // Client-streaming keeps per-message overhead low on the hot path.
+  rpc SubmitReadingStream(stream Reading) returns (StreamSummary);
+}
+
+// A single clinical reading. patient_id is opaque here; in a real HIPAA system
+// it would be a de-identified token, never raw PHI.
+message Reading {
+  string reading_id = 1;
+  string patient_id = 2;
+  string metric = 3;        // e.g. "heart_rate", "spo2"
+  double value = 4;
+  int64 observed_at_unix_ms = 5;
+}
+
+message SubmitAck {
+  string reading_id = 1;
+  bool accepted = 2;
+  string reason = 3;        // populated when accepted = false
+}
+
+message StreamSummary {
+  uint64 received = 1;
+  uint64 accepted = 2;
+  uint64 rejected = 3;
+}
