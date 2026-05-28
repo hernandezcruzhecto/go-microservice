@@ -1,0 +1,12 @@
+# Binaries
+/server
+*.exe
+*.out
+
+# Go workspace
+go.work
+go.work.sum
+
+# Env
+.env
+.DS_Store
